@@ -316,7 +316,7 @@ button{font-family:var(--serif);cursor:pointer;}
         <circle cx="100" cy="100" r="24" fill="url(#brassLightGrad)" stroke="#8a5f2c" stroke-width="1.4"/>
         <circle cx="100" cy="100" r="5" fill="#5d3c12"/>
       </svg>
-      <div class="readout">流速 <b id="speedVal">2.0</b> 日 / 秒</div>
+      <div class="readout">流速 <b id="speedVal">8.0</b> 日 / 秒</div>
       <div class="readout2">模拟历元 <b id="dateVal">2026年3月20日</b></div>
       <div class="btn-row">
         <button class="mini" id="btnPause">■ 暂停</button>
@@ -401,14 +401,14 @@ var ZODIAC=[
   {s:'♐',n:'人马'},{s:'♑',n:'摩羯'},{s:'♒',n:'宝瓶'},{s:'♓',n:'双鱼'}
 ];
 var PLANETS=[
-  {key:'mercury',name:'水星',sym:'☿',a:118,size:7,ph:22,T:176,c1:'#d3bd99',c2:'#75603f'},
-  {key:'venus',name:'金星',sym:'♀',a:152,size:10,ph:88,T:307,c1:'#eed69c',c2:'#a87c3c'},
-  {key:'earth',name:'地球',sym:'⊕',a:192,size:11,ph:148,T:365.25,c1:'#9dc0d2',c2:'#3f6479'},
-  {key:'mars',name:'火星',sym:'♂',a:232,size:8.5,ph:212,T:501,c1:'#d69272',c2:'#8c4426'},
-  {key:'jupiter',name:'木星',sym:'♃',a:288,size:17,ph:276,T:680,c1:'#e2c290',c2:'#96682f'},
-  {key:'saturn',name:'土星',sym:'♄',a:348,size:15,ph:332,T:1278,c1:'#e6d0a2',c2:'#9c7c46',ring:true}
+  {key:'mercury',name:'水星',sym:'☿',a:118,size:7,M0:22,T:87.969,e:0.2056,peri:77.5,c1:'#d3bd99',c2:'#75603f'},
+  {key:'venus',name:'金星',sym:'♀',a:152,size:10,M0:88,T:224.701,e:0.0068,peri:131.6,c1:'#eed69c',c2:'#a87c3c'},
+  {key:'earth',name:'地球',sym:'⊕',a:192,size:11,M0:148,T:365.256,e:0.0167,peri:102.9,c1:'#9dc0d2',c2:'#3f6479'},
+  {key:'mars',name:'火星',sym:'♂',a:232,size:8.5,M0:212,T:686.980,e:0.0934,peri:336.1,c1:'#d69272',c2:'#8c4426'},
+  {key:'jupiter',name:'木星',sym:'♃',a:288,size:17,M0:276,T:4332.59,e:0.0489,peri:14.8,c1:'#e2c290',c2:'#96682f'},
+  {key:'saturn',name:'土星',sym:'♄',a:348,size:15,M0:332,T:10759.22,e:0.0565,peri:92.4,c1:'#e6d0a2',c2:'#9c7c46',ring:true}
 ];
-var MOON={key:'moon',name:'月球',sym:'☾',size:4.6,T:27.32,ph:60,dist:27};
+var MOON={key:'moon',name:'月球',sym:'☾',size:4.6,T:27.322,M0:60,dist:27};
 var DATA={
   sun:{name:'太阳',latin:'SOL',sym:'☉',alias:'日 · 大明',period:'—（自转 25.4 日）',dist:'— 星系之中心',diam:'1,392,000 km',moons:'八曜绕行',tab:'TAB. I',
     desc:'万物光热之源，居星象仪正中。黄道诸曜皆循铜轨绕之而行，其色金赤，光焰不息，古人称之为“大明”。开普勒言：诸行星之轨，皆以日为一焦点，行度近者疾、远者迟。'},
@@ -557,15 +557,15 @@ function buildOrbits(){
   var trackG=$('#orbitTracks');
   for(var i=0;i<PLANETS.length;i++){
     var P=PLANETS[i];
-    svgEl('ellipse',{cx:600,cy:600,rx:P.a,ry:f2(P.a*0.92),fill:'none',stroke:'url(#trackGrad)','stroke-width':6,opacity:'.95'},trackG);
-    svgEl('ellipse',{cx:600,cy:600,rx:P.a,ry:f2(P.a*0.92),fill:'none',stroke:'#5d3c12','stroke-width':1,opacity:'.35'},trackG);
-    for(var t=0;t<24;t++){
-      var deg=t*15;
-      var rad=deg*Math.PI/180;
-      var x1=600+(P.a)*Math.sin(rad),y1=600-(P.a*0.92)*Math.cos(rad);
-      var x2=600+(P.a+4)*Math.sin(rad),y2=600-(P.a*0.92+4)*Math.cos(rad);
-      svgEl('line',{x1:f2(x1),y1:f2(y1),x2:f2(x2),y2:f2(y2),stroke:'#8a5f2c','stroke-width':1,opacity:'.4'},trackG);
-    }
+    P.M=P.M0;
+    /* 开普勒第一定律:太阳位于椭圆焦点;近拱点方向取真实近日点经度 */
+    var bb=P.a*Math.sqrt(1-P.e*P.e);
+    var pr=P.peri*Math.PI/180;
+    var ux=Math.sin(pr),uy=-Math.cos(pr);
+    var tcx=600-P.a*P.e*ux,tcy=600-P.a*P.e*uy;
+    var rotA=f2(Math.atan2(uy,ux)*180/Math.PI);
+    svgEl('ellipse',{cx:f2(tcx),cy:f2(tcy),rx:P.a,ry:f2(bb),transform:'rotate('+rotA+' '+f2(tcx)+' '+f2(tcy)+')',fill:'none',stroke:'url(#trackGrad)','stroke-width':6,opacity:'.95'},trackG);
+    svgEl('ellipse',{cx:f2(tcx),cy:f2(tcy),rx:P.a,ry:f2(bb),transform:'rotate('+rotA+' '+f2(tcx)+' '+f2(tcy)+')',fill:'none',stroke:'#5d3c12','stroke-width':1,opacity:'.35'},trackG);
     var g=svgEl('g',{class:'planet','data-key':P.key},$('#planetG'));
     var gid='pg-'+P.key;
     var defs=svgEl('defs',{},g);
@@ -593,6 +593,7 @@ function buildOrbits(){
     pGroups[P.key]=g;
   }
   /* 月球 */
+  MOON.angle=MOON.M0;
   mGroup=svgEl('g',{class:'planet','data-key':'moon'},$('#planetG'));
   var mdefs=svgEl('defs',{},mGroup);
   var mrg=svgEl('radialGradient',{id:'pg-moon',cx:'38%',cy:'32%',r:'72%'},mdefs);
@@ -633,16 +634,28 @@ function buildFx(){
 }
 
 /* ================= 运行时 ================= */
+/* 开普勒方程:由平近点角 M 解偏近点角 E,得真近点角 ν 与向径 r */
+function solveE(Mdeg,e){
+  var M=Mdeg*Math.PI/180,E=M;
+  for(var i=0;i<4;i++)E-=(E-e*Math.sin(E)-M)/(1-e*Math.cos(E));
+  return E;
+}
+function trueNu(E,e){return 2*Math.atan2(Math.sqrt(1+e)*Math.sin(E/2),Math.sqrt(1-e)*Math.cos(E/2));}
+function keplerPos(P){
+  var E=solveE(P.M,P.e);
+  var nu=trueNu(E,P.e)*180/Math.PI;
+  var r=P.a*(1-P.e*Math.cos(E));
+  var th=(P.peri-nu)*Math.PI/180;
+  return {x:600+r*Math.sin(th),y:600-r*Math.cos(th)};
+}
+function MforAngle(P,thDeg){
+  var nu=(P.peri-thDeg)*Math.PI/180;
+  var E=2*Math.atan2(Math.sqrt(1-P.e)*Math.sin(nu/2),Math.sqrt(1-P.e)*Math.cos(nu/2));
+  return (E-P.e*Math.sin(E))*180/Math.PI;
+}
 var ovr={},moonOvr=null;
 function freezeAngles(map){for(var k in map)ovr[k]=map[k];}
-function releaseAngles(){
-  for(var i=0;i<PLANETS.length;i++){
-    var P=PLANETS[i];
-    P.ph=P.angle-360*state.days/P.T;
-  }
-  MOON.ph=MOON.angle-360*state.days/MOON.T;
-  ovr={};moonOvr=null;
-}
+function releaseAngles(){ovr={};moonOvr=null;}
 function setWonder(w){
   if(state.wonder===w)w=null;
   state.wonder=w;
@@ -658,7 +671,7 @@ function setWonder(w){
     log('实时星空开启：星穹随天球缓慢旋转，流星偶现。','fx');
   }else if(w==='eclipse'){
     freezeAngles({earth:180});
-    moonOvr=270;
+    moonOvr=0;
     $('#eclipseFx').setAttribute('opacity','1');
     $('#sunHalo').setAttribute('r','168');
     log('日全食对齐：月行至日地之间，本影锥落于坤舆之上。','fx');
@@ -783,7 +796,7 @@ function angOf(p){return Math.atan2(p.x-600,-(p.y-600))*180/Math.PI;}
 
 /* ================= 时间流速拨盘 ================= */
 var dial={rot:20};
-function speedFromRot(rot){return rot/150*15;}
+function speedFromRot(rot){return rot/150*60;}
 function renderDial(){
   var g=$('#dialScale'),out='';
   for(var a=-150;a<=150;a+=10){
@@ -793,7 +806,7 @@ function renderDial(){
     out+='<line x1="'+f2(sx)+'" y1="'+f2(sy)+'" x2="'+f2(ex)+'" y2="'+f2(ey)+'" stroke="#7c6238" stroke-width="'+(big?1.8:1)+'" vector-effect="non-scaling-stroke"/>';
     if(big){
       var lx=100+Math.sin(rad)*61,ly=100-Math.cos(rad)*61;
-      var v=(a/150*15);
+      var v=(a/150*60);
       out+='<text x="'+f2(lx)+'" y="'+f2(ly)+'" text-anchor="middle" dominant-baseline="middle" font-size="11" fill="#5d3c12" font-family="Georgia,serif">'+(v>0?'+':'')+v+'</text>';
     }
   }
@@ -970,31 +983,31 @@ function frame(now){
   frame.last=frame.last||now;
   var dt=Math.min(0.05,(now-frame.last)/1000);
   frame.last=now;
-  if(!state.paused)state.days+=state.speed*dt;
+  var simDays=state.paused?0:state.speed*dt;
+  state.days+=simDays;
 
-  /* 行星位置 */
+  /* 行星位置:真实周期 + 开普勒方程(近快远慢),自北黄极看逆时针 */
   for(var i=0;i<PLANETS.length;i++){
     var P=PLANETS[i];
-    P.angle=(P.ph+360*state.days/P.T)%360;
-    if(P.angle<0)P.angle+=360;
+    P.M=(P.M+360*simDays/P.T)%360;
+    if(P.M<0)P.M+=360;
     if(ovr[P.key]!==undefined){
-      P.angle+=shortAng(P.angle,ovr[P.key])*(1-Math.pow(0.02,dt));
+      P.M+=shortAng(P.M,MforAngle(P,ovr[P.key]))*(1-Math.pow(0.02,dt));
     }
-    var rad=P.angle*Math.PI/180;
-    var x=600+P.a*Math.sin(rad),y=600-P.a*0.92*Math.cos(rad);
-    pGroups[P.key].setAttribute('transform','translate('+f2(x)+','+f2(y)+')');
+    var pos=keplerPos(P);
+    pGroups[P.key].setAttribute('transform','translate('+f2(pos.x)+','+f2(pos.y)+')');
   }
   /* 月球 */
   var E=null;
   for(i=0;i<PLANETS.length;i++)if(PLANETS[i].key==='earth')E=PLANETS[i];
-  MOON.angle=(MOON.ph+360*state.days/MOON.T)%360;
+  MOON.angle=(MOON.angle-360*simDays/MOON.T)%360;
   if(MOON.angle<0)MOON.angle+=360;
-  var mTarget=(moonOvr!==null)?moonOvr:E.angle+180;
-  if(moonOvr!==null||state.wonder==='eclipse'){
-    MOON.angle+=shortAng(MOON.angle,mTarget)*(1-Math.pow(0.02,dt));
+  if(moonOvr!==null){
+    MOON.angle+=shortAng(MOON.angle,moonOvr)*(1-Math.pow(0.02,dt));
   }
   var mr=MOON.angle*Math.PI/180;
-  var ex=600+E.a*Math.sin(E.angle*Math.PI/180),ey=600-E.a*0.92*Math.cos(E.angle*Math.PI/180);
+  var ep=keplerPos(E);
+  var ex=ep.x,ey=ep.y;
   var mx=ex+MOON.dist*Math.sin(mr),my=ey-MOON.dist*Math.cos(mr);
   mGroup.setAttribute('transform','translate('+f2(mx)+','+f2(my)+')');
 
@@ -1041,10 +1054,10 @@ $('#btnPause').addEventListener('click',function(){
   log(state.paused?'铜轮止动，时间暂停。':'铜轮复转，时间续行。');
 });
 $('#btnReset').addEventListener('click',function(){
-  state.days=0;state.speed=2;dial.rot=20;state.paused=false;
+  state.days=0;state.speed=8;dial.rot=20;state.paused=false;
   $('#dialNeedle').setAttribute('transform','rotate(20 100 100)');
   $('#dialKnurl').setAttribute('transform','rotate(20 100 100)');
-  $('#speedVal').textContent='2.0';
+  $('#speedVal').textContent='8.0';
   $('#btnPause').textContent='■ 暂停';
   setWonder(null);
   state.plateRot=0;
@@ -1065,7 +1078,7 @@ window.addEventListener('resize',function(){
 });
 
 log('文艺复兴黄铜星象仪 · 启动完毕。','ok');
-log('轨道半径按对数压缩，周期遵循开普勒第三定律 T²∝a³。');
+log('轨道半径为示意压缩，公转周期与方向均按真实天文数据（开普勒三定律）。');
 setTimeout(runSelfCheck,120);
 requestAnimationFrame(frame);
 })();
